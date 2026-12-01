@@ -21,7 +21,7 @@ def test_generate_webhook_secret_is_unique_and_prefixed() -> None:
 
 def test_build_secret_hint_masks_prefix() -> None:
     """Secret hint should only reveal the final 4 characters."""
-    hint = build_secret_hint("whsec_abcdefghijklmnopqrstuvwxyz1234")
+    hint = build_secret_hint("whsec_test_1234")
     assert hint == "whsec_****1234"
 
 
