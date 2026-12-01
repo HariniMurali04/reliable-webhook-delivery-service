@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Webhook Endpoints</h1>
+
+<div class="panel">
+  <h2>Register Endpoint</h2>
+  <form method="post" action="/dashboard/endpoints/create" class="form-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-field">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" required maxlength="120" placeholder="Billing Service">
+    </div>
+    <div class="form-field">
+      <label for="url">Destination URL</label>
+      <input id="url" name="url" type="url" required maxlength="2048" placeholder="https://example.com/webhooks">
+    </div>
+    <div class="form-field">
+      <label for="subscribed_events">Subscribed Events (comma-separated)</label>
+      <input id="subscribed_events" name="subscribed_events" type="text" value="*" placeholder="order.created, invoice.paid">
+    </div>
+    <div>
+      <button type="submit" class="btn btn-primary">Create Endpoint</button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <h2>Registered Endpoints ({{ endpoints | length }})</h2>
+  {% if endpoints %}
+  <table>
+    <thead>
+      <tr>
+        <th>Name &amp; URL</th>
+        <th>Subscribed Events</th>
+        <th>Status</th>
+        <th>Failure Count</th>
+        <th>Secret Hint</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ep in endpoints %}
+      <tr>
+        <td>
+          <strong>{{ ep.name }}</strong><br>
+          <span class="mono muted">{{ ep.url }}</span>
+          {% if ep.disabled_reason %}
+          <br><span class="muted">Reason: {{ ep.disabled_reason }}</span>
+          {% endif %}
+        </td>
+        <td class="mono">{{ ep.subscribed_events | join(", ") }}</td>
+        <td>
+          {% if ep.is_active %}
+            <span class="badge badge-active">enabled</span>
+          {% else %}
+            <span class="badge badge-disabled">disabled</span>
+          {% endif %}
+          <span class="badge badge-{{ ep.circuit_state }}">circuit: {{ ep.circuit_state }}</span>
+        </td>
+        <td>{{ ep.consecutive_failures }}</td>
+        <td class="mono muted">{{ ep.secret_hint }}</td>
+        <td>
+          <div class="inline-actions">
+            <form method="post" action="/dashboard/endpoints/{{ ep.id }}/toggle">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="enable" value="{{ 'false' if ep.is_active else 'true' }}">
+              {% if ep.is_active %}
+                <button type="submit" class="btn btn-secondary">Disable</button>
+              {% else %}
+                <button type="submit" class="btn btn-primary">Enable</button>
+              {% endif %}
+            </form>
+            <form method="post" action="/dashboard/endpoints/{{ ep.id }}/delete">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-danger">Delete</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No endpoints registered yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

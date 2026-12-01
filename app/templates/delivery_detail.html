@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Delivery Details</h1>
+
+<div class="panel">
+  <div class="inline-actions" style="justify-content: space-between; align-items: center;">
+    <div>
+      <div class="mono"><strong>ID:</strong> {{ delivery.id }}</div>
+      <div><strong>Event Type:</strong> {{ delivery.event_type }}</div>
+      <div><strong>Endpoint:</strong> {{ delivery.endpoint_name }} (<span class="mono">{{ delivery.endpoint_url }}</span>)</div>
+      <div>
+        <strong>Status:</strong>
+        <span class="badge badge-{{ delivery.status }}">{{ delivery.status }}</span>
+        &nbsp; <strong>Attempts:</strong> {{ delivery.attempt_count }} / {{ delivery.max_attempts }}
+      </div>
+      <div class="muted">Created: {{ delivery.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") }}</div>
+      {% if delivery.last_error %}
+        <div class="muted"><strong>Last Error:</strong> {{ delivery.last_error }}</div>
+      {% endif %}
+    </div>
+
+    {% if delivery.status in ['failed', 'dead_letter'] %}
+    <form method="post" action="/dashboard/deliveries/{{ delivery.id }}/replay">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="reason" value="Manual replay from delivery detail view">
+      <button type="submit" class="btn btn-primary">Replay Delivery</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Event Payload</h2>
+  <pre>{{ pretty_payload }}</pre>
+</div>
+
+<div class="panel">
+  <h2>Delivery Attempts ({{ delivery.attempts | length }})</h2>
+  {% if delivery.attempts %}
+  <table>
+    <thead>
+      <tr>
+        <th>Attempt #</th>
+        <th>Timestamp</th>
+        <th>Result</th>
+        <th>HTTP Status</th>
+        <th>Duration</th>
+        <th>Error Details</th>
+        <th>Response Preview</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for att in delivery.attempts %}
+      <tr>
+        <td>#{{ att.attempt_number }}</td>
+        <td class="muted">{{ att.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") }}</td>
+        <td><span class="badge badge-{{ att.status }}">{{ att.status }}</span></td>
+        <td class="mono">{{ att.http_status_code if att.http_status_code is not none else "-" }}</td>
+        <td class="mono">{{ att.duration_ms ~ " ms" if att.duration_ms is not none else "-" }}</td>
+        <td>{{ att.error_message or "-" }}</td>
+        <td>
+          {% if att.response_body %}
+            <pre>{{ att.response_body }}</pre>
+          {% else %}
+            <span class="muted">-</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No delivery attempts recorded yet.</p>
+  {% endif %}
+</div>
+
+<div class="panel">
+  <h2>Replay Audit History ({{ delivery.replays | length }})</h2>
+  {% if delivery.replays %}
+  <table>
+    <thead>
+      <tr>
+        <th>Timestamp</th>
+        <th>Previous Status</th>
+        <th>Previous Attempts</th>
+        <th>New Max Attempts</th>
+        <th>Triggered By</th>
+        <th>Reason</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in delivery.replays %}
+      <tr>
+        <td class="muted">{{ r.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") }}</td>
+        <td><span class="badge badge-{{ r.previous_status }}">{{ r.previous_status }}</span></td>
+        <td>{{ r.previous_attempt_count }}</td>
+        <td>{{ r.new_max_attempts }}</td>
+        <td>{{ r.triggered_by }}</td>
+        <td>{{ r.reason or "-" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">This delivery has not been replayed.</p>
+  {% endif %}
+</div>
+{% endblock %}

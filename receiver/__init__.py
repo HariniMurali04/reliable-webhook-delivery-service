@@ -1,0 +1,1 @@
+"""Sample webhook receiver package."""

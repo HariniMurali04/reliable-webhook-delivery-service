@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="inline-actions" style="justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+  <h1 style="margin: 0;">Dead-Letter Queue ({{ total }})</h1>
+  {% if deliveries %}
+  <form method="post" action="/dashboard/dlq/replay-batch">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="reason" value="Bulk replay from dashboard">
+    <button type="submit" class="btn btn-primary">Replay Eligible Deliveries</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="panel">
+  {% if deliveries %}
+  <table>
+    <thead>
+      <tr>
+        <th>Delivery ID</th>
+        <th>Event Type</th>
+        <th>Endpoint</th>
+        <th>Attempts</th>
+        <th>Last Error</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in deliveries %}
+      <tr>
+        <td class="mono"><a href="/dashboard/deliveries/{{ d.id }}">{{ d.id }}</a></td>
+        <td>{{ d.event_type }}</td>
+        <td>
+          <strong>{{ d.endpoint_name }}</strong><br>
+          <span class="mono muted">{{ d.endpoint_url }}</span>
+        </td>
+        <td>{{ d.attempt_count }} / {{ d.max_attempts }}</td>
+        <td>{{ d.last_error or "-" }}</td>
+        <td>
+          <div class="inline-actions">
+            <form method="post" action="/dashboard/deliveries/{{ d.id }}/replay">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="hidden" name="next_url" value="/dashboard/dlq">
+              <input type="hidden" name="reason" value="Replayed from DLQ page">
+              <button type="submit" class="btn btn-primary">Replay</button>
+            </form>
+            <a href="/dashboard/deliveries/{{ d.id }}" class="btn btn-secondary">Inspect</a>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Dead-letter queue is empty.</p>
+  {% endif %}
+</div>
+{% endblock %}

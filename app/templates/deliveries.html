@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Webhook Deliveries</h1>
+
+<div class="panel">
+  <form method="get" action="/dashboard/deliveries" class="filter-bar">
+    <div class="form-field">
+      <label for="status">Filter by Status</label>
+      <select id="status" name="status">
+        <option value="" {% if not selected_status %}selected{% endif %}>All Statuses</option>
+        {% for st in status_options %}
+          <option value="{{ st }}" {% if selected_status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Apply Filter</button>
+    {% if selected_status %}
+      <a href="/dashboard/deliveries" class="btn btn-secondary">Clear</a>
+    {% endif %}
+  </form>
+
+  {% if deliveries %}
+  <table>
+    <thead>
+      <tr>
+        <th>Delivery ID</th>
+        <th>Event Type</th>
+        <th>Endpoint</th>
+        <th>Status</th>
+        <th>Attempts</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in deliveries %}
+      <tr>
+        <td class="mono"><a href="/dashboard/deliveries/{{ d.id }}">{{ d.id }}</a></td>
+        <td>{{ d.event_type }}</td>
+        <td>
+          <strong>{{ d.endpoint_name }}</strong><br>
+          <span class="mono muted">{{ d.endpoint_url }}</span>
+        </td>
+        <td><span class="badge badge-{{ d.status }}">{{ d.status }}</span></td>
+        <td>{{ d.attempt_count }} / {{ d.max_attempts }}</td>
+        <td class="muted">{{ d.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No deliveries match the selected filter.</p>
+  {% endif %}
+</div>
+{% endblock %}

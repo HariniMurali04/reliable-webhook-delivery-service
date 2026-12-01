@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+jobs:
+  test-security-and-build:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: webhook_user
+          POSTGRES_PASSWORD: webhook_ci_password
+          POSTGRES_DB: webhook_service
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U webhook_user -d webhook_service"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      APP_ENV: test
+      DATABASE_URL: postgresql+asyncpg://webhook_user:webhook_ci_password@localhost:5432/webhook_service
+      REDIS_URL: redis://localhost:6379/0
+      ALLOW_INSECURE_HTTP: "true"
+      SSRF_ALLOW_PRIVATE_NETWORKS: "false"
+      SSRF_ALLOWED_HOSTS: sample-receiver
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Generate ephemeral CI secrets
+        run: |
+          python -c "
+          import os, secrets
+          from cryptography.fernet import Fernet
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as f:
+              f.write(f'SECRET_ENCRYPTION_KEY={Fernet.generate_key().decode()}\n')
+              f.write(f'RECEIVER_WEBHOOK_SECRET=whsec_{secrets.token_urlsafe(24)}\n')
+              f.write(f'DASHBOARD_CSRF_SECRET={secrets.token_urlsafe(32)}\n')
+          "
+
+      - name: Run Alembic migrations
+        run: alembic upgrade head
+
+      - name: Run Ruff linter
+        run: ruff check app worker receiver tests scripts
+
+      - name: Run pytest suite
+        run: pytest -v
+
+      - name: Run Bandit security scan
+        run: |
+          bandit -r app worker receiver scripts -f txt || true
+          bandit -r app worker receiver scripts -ll -f txt
+
+      - name: Run pip-audit dependency scan
+        run: pip-audit
+
+      - name: Build Docker image
+        run: docker build -t reliable-webhook-delivery-service:ci .

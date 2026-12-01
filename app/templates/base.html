@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title | default("Webhook Delivery Dashboard") }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Reliable Webhook Service</a>
+    <nav class="nav">
+      <a href="/dashboard" class="{% if active_tab == 'overview' %}active{% endif %}">Overview</a>
+      <a href="/dashboard/endpoints" class="{% if active_tab == 'endpoints' %}active{% endif %}">Endpoints</a>
+      <a href="/dashboard/deliveries" class="{% if active_tab == 'deliveries' %}active{% endif %}">Deliveries</a>
+      <a href="/dashboard/dlq" class="{% if active_tab == 'dlq' %}active{% endif %}">Dead-Letter Queue</a>
+      <a href="/docs">API Docs</a>
+    </nav>
+    <span class="auth-pill">
+      {% if auth_enabled %}Basic Auth Enabled{% else %}Dev Access Mode (No Auth){% endif %}
+    </span>
+  </header>
+
+  <main class="container">
+    {% if flash_msg %}
+      <div class="flash flash-success">{{ flash_msg }}</div>
+    {% endif %}
+    {% if flash_error %}
+      <div class="flash flash-error">{{ flash_error }}</div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

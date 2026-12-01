@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Dashboard Overview</h1>
+
+<div class="cards">
+  <div class="card">
+    <div class="card-label">Total Endpoints</div>
+    <div class="card-value">{{ metrics.total_endpoints }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Enabled Endpoints</div>
+    <div class="card-value">{{ metrics.enabled_endpoints }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Disabled Endpoints</div>
+    <div class="card-value">{{ metrics.disabled_endpoints }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Total Events</div>
+    <div class="card-value">{{ metrics.total_events }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Successful Deliveries</div>
+    <div class="card-value">{{ metrics.succeeded_deliveries }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Retrying Deliveries</div>
+    <div class="card-value">{{ metrics.retrying_deliveries }}</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Failed Deliveries</div>
+    <div class="card-value">{{ metrics.failed_deliveries }}</div>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>Recent Deliveries</h2>
+  {% if recent_deliveries %}
+  <table>
+    <thead>
+      <tr>
+        <th>Delivery ID</th>
+        <th>Event Type</th>
+        <th>Endpoint</th>
+        <th>Status</th>
+        <th>Attempts</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in recent_deliveries %}
+      <tr>
+        <td class="mono"><a href="/dashboard/deliveries/{{ d.id }}">{{ d.id }}</a></td>
+        <td>{{ d.event_type }}</td>
+        <td>{{ d.endpoint_name }} <span class="muted">({{ d.endpoint_url }})</span></td>
+        <td><span class="badge badge-{{ d.status }}">{{ d.status }}</span></td>
+        <td>{{ d.attempt_count }} / {{ d.max_attempts }}</td>
+        <td class="muted">{{ d.created_at.strftime("%Y-%m-%d %H:%M:%S UTC") }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No deliveries recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
